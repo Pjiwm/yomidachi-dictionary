@@ -3,9 +3,9 @@ import { formatRoute, navigate } from "../state/router.ts";
 import type { AppState, WordDetail } from "../state/state.ts";
 import { tokenForCode } from "../search/filters.ts";
 import { formatPos, posCodes, posLabel } from "../search/pos.ts";
-import type { DictEntry, KanjiEntry } from "../types.ts";
+import type { DictEntry, ExampleSentence, KanjiEntry } from "../types.ts";
 import { bone, button, copyButton, copyEntryButton, el, filterChip, ja, link, skeleton } from "./dom.ts";
-import { icon } from "./icons.ts";
+import { icon, spinner } from "./icons.ts";
 import { renderKanjiDetail } from "./KanjiDetail.ts";
 import { renderPitchDiagram } from "./PitchDiagram.ts";
 
@@ -61,6 +61,29 @@ function senseRow(sense: DictEntry, index: number, actions: Actions | null): HTM
 	]);
 }
 
+function exampleRow(example: ExampleSentence): HTMLElement {
+	return el("li", { class: "py-2" }, [
+		el("div", { class: "flex items-center gap-1" }, [ja("span", { class: "text-primary" }, [example.jp]), copyButton(example.jp, 14)]),
+		el("div", { class: "text-secondary text-sm mt-0.5" }, [example.en]),
+	]);
+}
+
+/* Closed until asked for: the sentences are a separate read, made when the section first opens. */
+function examplesSection(detail: WordDetail, actions: Actions | null): HTMLElement {
+	const loading = detail.examplesOpen && detail.examples === null;
+	const sentences = detail.examplesOpen ? detail.examples : null;
+	return el("section", { class: "border-t border-border-subtle mt-4" }, [
+		el("h2", {}, [
+			button(
+				{ class: "section-label w-full flex items-center justify-between gap-2 py-4 cursor-pointer hover:text-secondary", "aria-expanded": String(detail.examplesOpen) },
+				["Examples", el("span", { class: detail.examplesOpen ? "rotate-180" : "" }, [loading ? spinner(14) : icon("chevronDown", 14)])],
+				() => void actions?.toggleExamples(),
+			),
+		]),
+		sentences ? el("ul", { class: "-mt-2" }, sentences.map(exampleRow)) : null,
+	]);
+}
+
 function kanjiRow(k: KanjiEntry, query: string): HTMLElement {
 	const line = [k.strokeCount && `${k.strokeCount} strokes`, k.jlptLevel && `JLPT N${k.jlptLevel}`, k.grade && `Grade ${k.grade}`]
 		.filter(Boolean)
@@ -112,6 +135,7 @@ function wordDetail(detail: WordDetail, query: string, actions: Actions | null):
 			}),
 		]),
 		section("Meanings", senses.map((s, i) => senseRow(s, i, actions))),
+		primary.hasExamples ? examplesSection(detail, actions) : null,
 		otherForms.length
 			? section("Other forms", otherForms.map((f) => ja("div", { class: "text-primary text-sm mb-1" }, [f.term, " ", el("span", { class: "text-muted" }, [`【${f.reading}】`])])))
 			: null,

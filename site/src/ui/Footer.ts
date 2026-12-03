@@ -9,6 +9,7 @@ const SOURCES: [string, string, string][] = [
 	["JLPT lists", "https://www.tanos.co.uk/jlpt/", "Jonathan Waller, CC BY"],
 	["Pitch accent", "https://clrd.ninjal.ac.jp/unidic/", "UniDic, NINJAL, BSD 3-Clause"],
 	["Word frequency", "https://jiten.moe/frequency-dictionaries", "Jiten, CC BY-SA 4.0"],
+	["Example sentences", "https://tatoeba.org/", "Tatoeba, CC BY 2.0 FR"],
 ];
 
 function link(text: string, href: string): HTMLElement {

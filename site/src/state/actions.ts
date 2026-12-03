@@ -131,9 +131,23 @@ export class Actions {
 		clearTimeout(skeleton);
 		if (token !== this.detailToken) return;
 		this.store.update({
-			detail: senses.length ? { kind: "word", senses, kanji } : { kind: "missing" },
+			detail: senses.length ? { kind: "word", senses, kanji, examplesOpen: false, examples: null } : { kind: "missing" },
 			detailLoading: false,
 		});
+	}
+
+	/* Examples are fetched the first time their section opens, so a word page costs nothing extra until asked. */
+	async toggleExamples(): Promise<void> {
+		const detail = this.store.current.detail;
+		if (detail?.kind !== "word") return;
+		this.store.update({ detail: { ...detail, examplesOpen: !detail.examplesOpen } });
+		if (detail.examplesOpen || detail.examples) return;
+
+		const token = this.detailToken;
+		const examples = await this.repository.examplesForWord(detail.senses[0].sequence).catch(() => []);
+		const current = this.store.current.detail;
+		if (token !== this.detailToken || current?.kind !== "word") return;
+		this.store.update({ detail: { ...current, examples } });
 	}
 
 	private async loadKanji(character: string): Promise<void> {

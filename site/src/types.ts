@@ -11,6 +11,13 @@ export interface DictEntry {
 	jlptLevel: number | null;
 	pitchAccent: string | null;
 	references: string[];
+	/* Whether the word has example sentences to fetch; the same for every sense of a word. */
+	hasExamples: boolean;
+}
+
+export interface ExampleSentence {
+	jp: string;
+	en: string;
 }
 
 /* One search result per word, served straight from the site's search tables. */
