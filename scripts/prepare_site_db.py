@@ -24,6 +24,7 @@ SUMMARY_GLOSS_CHARS = 200
 UNRANKED = 1_000_000
 FILTERS_JSON = ROOT_DIR / "site" / "src" / "search" / "filters.json"
 COMBINING_SMALL_KANA = set("ゃゅょぁぃぅぇぉャュョァィゥェォ")
+EXAMPLES_PER_WORD = 3
 
 
 def to_hiragana(text: str) -> str:
@@ -229,6 +230,53 @@ def build_search_tables(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def build_example_table(conn: sqlite3.Connection, examples_db: Path) -> None:
+    """Copy each word's few best Tatoeba sentences in, keyed by the word itself.
+
+    Tatoeba indexes sentences by headword text; resolving that to a word and
+    choosing the sentences here leaves the browser one short key range to read.
+    The shortest sentences win: the verified marker favours long, complex ones,
+    so it only breaks ties. words.has_examples lets the entry page know whether
+    to offer examples without a request of its own.
+    """
+    # Read-only, and every name below is qualified: Tatoeba's own table is also
+    # called word_examples, and an unqualified name falls through to it.
+    conn.execute("ATTACH DATABASE ? AS tatoeba", (f"{examples_db.resolve().as_uri()}?mode=ro",))
+    conn.executescript(
+        f"""
+        CREATE TABLE main.word_examples (
+            sequence INTEGER NOT NULL,
+            position INTEGER NOT NULL,
+            jp TEXT NOT NULL,
+            en TEXT NOT NULL,
+            PRIMARY KEY (sequence, position)
+        ) WITHOUT ROWID;
+
+        INSERT INTO main.word_examples
+        SELECT sequence, position, jp, en FROM (
+            SELECT c.sequence, s.jp, s.en,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY c.sequence ORDER BY LENGTH(s.jp), c.is_good DESC, s.id
+                   ) AS position
+            FROM (
+                /* A word written several ways can reach one sentence through each spelling. */
+                SELECT t.sequence, w.sentence_id, MAX(w.is_good) AS is_good
+                FROM (SELECT DISTINCT sequence, term FROM main.senses) t
+                JOIN tatoeba.word_examples w ON w.base_form = t.term
+                GROUP BY t.sequence, w.sentence_id
+            ) c
+            JOIN tatoeba.sentences s ON s.id = c.sentence_id
+        )
+        WHERE position <= {EXAMPLES_PER_WORD};
+
+        ALTER TABLE main.words ADD COLUMN has_examples INTEGER NOT NULL DEFAULT 0;
+        UPDATE main.words SET has_examples = 1 WHERE sequence IN (SELECT sequence FROM main.word_examples);
+        """
+    )
+    conn.commit()
+    conn.execute("DETACH DATABASE tatoeba")
+
+
 def collect_meta(conn: sqlite3.Connection) -> dict:
     """Counts the landing page shows; computed here because counting over HTTP is a full scan."""
     count = lambda sql: conn.execute(sql).fetchone()[0]
@@ -242,12 +290,14 @@ def collect_meta(conn: sqlite3.Connection) -> dict:
     }
 
 
-def prepare_database(source: Path, work_copy: Path) -> dict:
-    """Copy the database, add the search tables, rewrite at PAGE_SIZE with fresh statistics."""
+def prepare_database(source: Path, examples_db: Path, work_copy: Path) -> dict:
+    """Copy the database, add the search and example tables, rewrite at PAGE_SIZE with fresh statistics."""
     shutil.copyfile(source, work_copy)
-    conn = sqlite3.connect(work_copy)
+    # As a URI so the examples database can be attached read-only.
+    conn = sqlite3.connect(work_copy.resolve().as_uri(), uri=True)
     try:
         build_search_tables(conn)
+        build_example_table(conn, examples_db)
         meta = collect_meta(conn)
         # A new page size only applies on VACUUM, and never in WAL mode.
         conn.execute("PRAGMA journal_mode = DELETE")
@@ -310,6 +360,12 @@ def main() -> int:
         help="built dictionary to prepare (default: db_files/Japanese_English.db)",
     )
     parser.add_argument(
+        "--examples",
+        default=ROOT_DIR / "db_files" / "examples.db",
+        type=Path,
+        help="built Tatoeba example sentences (default: db_files/examples.db)",
+    )
+    parser.add_argument(
         "--out",
         default=ROOT_DIR / "site" / "public" / "db",
         type=Path,
@@ -326,13 +382,16 @@ def main() -> int:
     if not args.source.exists():
         print(f"No database at {args.source}. Build it first: python src/main.py --build Japanese_English")
         return 1
+    if not args.examples.exists():
+        print(f"No example sentences at {args.examples}. Build them first: python src/main.py --build examples")
+        return 1
     if args.chunk_size % PAGE_SIZE != 0:
         print(f"--chunk-size must be a multiple of {PAGE_SIZE}")
         return 1
 
     args.out.mkdir(parents=True, exist_ok=True)
     work_copy = args.out / "prepared.db"
-    meta = prepare_database(args.source, work_copy)
+    meta = prepare_database(args.source, args.examples, work_copy)
     config = write_chunks(work_copy, args.out, args.chunk_size)
     (args.out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     (args.out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
