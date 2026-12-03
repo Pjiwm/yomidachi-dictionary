@@ -1,6 +1,8 @@
 import { DictRepository } from "./db/repository.ts";
+import { fetchLayout } from "./db/chunks.ts";
 import { keepEdgeWarm } from "./db/edgeWarmup.ts";
-import { DATABASE_CONFIG_PATH, openDatabase } from "./db/worker.ts";
+import { DATABASE_CONFIG_PATH, ENGINE_URLS, openDatabase } from "./db/worker.ts";
+import { OfflineDictionary } from "./offline/dictionary.ts";
 import { Actions } from "./state/actions.ts";
 import { Store } from "./state/state.ts";
 import { renderLayout } from "./ui/Layout.ts";
@@ -11,6 +13,7 @@ const root = document.getElementById("app");
 if (!root) throw new Error("missing #app");
 
 const store = new Store();
+const offline = new OfflineDictionary(store, [...ENGINE_URLS, DATABASE_CONFIG_PATH]);
 let actions: Actions | null = null;
 
 const narrowScreen = matchMedia("(max-width: 767px)");
@@ -25,7 +28,7 @@ store.subscribe((state) => {
 	for (const pane of root.querySelectorAll<HTMLElement>("[data-scroll]")) {
 		scrolls.set(pane.dataset.scroll ?? "", pane.scrollTop);
 	}
-	root.replaceChildren(renderLayout(state, actions));
+	root.replaceChildren(renderLayout(state, actions, offline));
 	for (const pane of root.querySelectorAll<HTMLElement>("[data-scroll]")) {
 		pane.scrollTop = scrolls.get(pane.dataset.scroll ?? "") ?? 0;
 	}
@@ -56,8 +59,16 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 	});
 }
 
-// Only the deployed site sits behind an edge cache; the dev server reads the files directly.
-if (import.meta.env.PROD) keepEdgeWarm(DATABASE_CONFIG_PATH);
+// Only the deployed site has a service worker and an edge cache; the dev server reads the files directly.
+if (import.meta.env.PROD) {
+	void fetchLayout(DATABASE_CONFIG_PATH)
+		.then((layout) => {
+			void offline.start(layout, fetchLayout(DATABASE_CONFIG_PATH, true));
+			keepEdgeWarm(layout, () => offline.readsUseNetwork());
+		})
+		// Without the config there is no database either; opening it below reports that.
+		.catch(() => {});
+}
 
 openDatabase()
 	.then((db) => {

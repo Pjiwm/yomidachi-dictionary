@@ -8,9 +8,11 @@ import {
 	POS_FILTERS,
 	TOPIC_FILTERS,
 } from "../search/filters.ts";
+import type { OfflineDictionary } from "../offline/dictionary.ts";
 import type { AppState } from "../state/state.ts";
 import { animatedDetails, button, el, insertIntoSearch } from "./dom.ts";
 import { icon } from "./icons.ts";
+import { renderOfflinePanel } from "./OfflinePanel.ts";
 
 interface FilterGroup {
 	title: string;
@@ -80,7 +82,7 @@ function group(g: FilterGroup): HTMLElement {
 	);
 }
 
-export function renderLanding(state: AppState): HTMLElement {
+export function renderLanding(state: AppState, offline: OfflineDictionary): HTMLElement {
 	const meta = state.meta;
 	const inside = meta
 		? `${format(meta.words)} words and ${format(meta.kanji)} kanji, with pitch accent, JLPT levels and frequency ranks. Data as of ${meta.builtAt}.`
@@ -107,5 +109,6 @@ export function renderLanding(state: AppState): HTMLElement {
 				])),
 			]),
 		),
+		renderOfflinePanel(state.offline, offline),
 	]);
 }

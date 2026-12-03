@@ -1,3 +1,4 @@
+import type { OfflineStatus } from "../offline/dictionary.ts";
 import type { Route } from "./router.ts";
 import type { DictEntry, KanjiEntry, Radical, SearchResults } from "../types.ts";
 
@@ -52,6 +53,7 @@ export interface AppState {
 	detail: Detail | null;
 	detailLoading: boolean;
 	radicalPicker: RadicalPicker | null;
+	offline: OfflineStatus;
 	error: string | null;
 }
 
@@ -68,6 +70,7 @@ export const initialState: AppState = {
 	detail: null,
 	detailLoading: false,
 	radicalPicker: null,
+	offline: { kind: "unsupported" },
 	error: null,
 };
 
