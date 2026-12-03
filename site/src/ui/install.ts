@@ -1,3 +1,6 @@
+import { button } from "./dom.ts";
+import { icon } from "./icons.ts";
+
 /* Chromium fires beforeinstallprompt once the site qualifies as an app. The
    event is kept so a button can replay the prompt later; Safari and Firefox
    never fire it, so there the button simply stays hidden. */
@@ -32,5 +35,13 @@ export function watchInstallability(listener: () => void): void {
 	window.addEventListener("appinstalled", () => {
 		pending = null;
 		onChange();
+	});
+}
+
+/* Null where the browser offers no prompt, so callers place it without checking. */
+export function installButton(classes: string): HTMLButtonElement | null {
+	if (!canInstall()) return null;
+	return button({ class: classes, "aria-label": "Install Yomidachi as an app", title: "Install app" }, [icon("download", 18)], () => {
+		void promptInstall();
 	});
 }

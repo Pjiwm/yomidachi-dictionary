@@ -2,8 +2,9 @@ import type { Actions } from "../state/actions.ts";
 import type { AppState } from "../state/state.ts";
 import { button, el } from "./dom.ts";
 import { renderDetail } from "./EntryDetail.ts";
-import { renderFooter } from "./Footer.ts";
+import { renderCompactFooter, renderFooter } from "./Footer.ts";
 import { icon } from "./icons.ts";
+import { installButton } from "./install.ts";
 import { renderLanding } from "./Landing.ts";
 import { logo } from "./Logo.ts";
 import { renderRadicalPicker } from "./RadicalPicker.ts";
@@ -64,7 +65,11 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 		return el("div", { class: "min-h-dvh flex flex-col" }, [
 			skipLink(),
 			state.error ? errorBanner(state.error) : null,
-			el("header", { class: "px-4 py-2 flex justify-end" }, [themeButton()]),
+			// Phones get the install button here; wider screens find it in the footer.
+			el("header", { class: "px-4 py-2 flex" }, [
+				installButton("icon-button sm:hidden"),
+				el("div", { class: "ml-auto" }, [themeButton()]),
+			]),
 			el("main", { id: "main", class: "flex-1 flex flex-col items-center px-4 pt-[5vh] pb-12 gap-6" }, [
 				el("h1", { class: "contents" }, [wordmark("large")]),
 				el("div", { class: "relative w-full max-w-4xl" }, [searchBar, renderRadicalPicker(state, actions)]),
@@ -99,5 +104,6 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 				renderDetail(state, actions),
 			]),
 		]),
+		renderCompactFooter(),
 	]);
 }
