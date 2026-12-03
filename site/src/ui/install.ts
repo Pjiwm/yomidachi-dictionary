@@ -38,7 +38,7 @@ export function watchInstallability(listener: () => void): void {
 	});
 }
 
-/* Where the words "Install app" show next to the icon. */
+/* Where the words "Download web app" show next to the icon. */
 type InstallLabel = "always" | "from-sm" | "never";
 
 const LABEL_CLASSES: Record<InstallLabel, string | null> = { always: "", "from-sm": "hidden sm:inline", never: null };
@@ -52,10 +52,10 @@ export function installButton(label: InstallLabel, placement: string): HTMLButto
 	return button(
 		{
 			class: `btn min-w-11 h-11 sm:min-w-9 sm:h-9 px-3 text-sm shrink-0 ${placement}`,
-			"aria-label": "Install Yomidachi as an app",
-			title: "Install app",
+			"aria-label": "Download Yomidachi as a web app",
+			title: "Download web app",
 		},
-		[glyph, labelClasses === null ? null : el("span", { class: labelClasses }, ["Install app"])].filter((n): n is SVGSVGElement | HTMLSpanElement => n !== null),
+		[glyph, labelClasses === null ? null : el("span", { class: labelClasses }, ["Download web app"])].filter((n): n is SVGSVGElement | HTMLSpanElement => n !== null),
 		() => void promptInstall(),
 	);
 }
