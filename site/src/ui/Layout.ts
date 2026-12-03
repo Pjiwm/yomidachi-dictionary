@@ -2,8 +2,9 @@ import type { Actions } from "../state/actions.ts";
 import type { AppState } from "../state/state.ts";
 import { button, el } from "./dom.ts";
 import { renderDetail } from "./EntryDetail.ts";
-import { renderFooter } from "./Footer.ts";
+import { renderCompactFooter, renderFooter } from "./Footer.ts";
 import { icon } from "./icons.ts";
+import { installButton } from "./install.ts";
 import { renderLanding } from "./Landing.ts";
 import { logo } from "./Logo.ts";
 import { renderRadicalPicker } from "./RadicalPicker.ts";
@@ -17,8 +18,8 @@ function themeButton(): HTMLButtonElement {
 		{ class: "icon-button", "aria-label": dark ? "Switch to light theme" : "Switch to dark theme" },
 		[icon(dark ? "sun" : "moon", 18)],
 		(e) => {
-			toggleTheme();
-			(e.currentTarget as HTMLButtonElement).replaceWith(themeButton());
+			const self = e.currentTarget as HTMLButtonElement;
+			toggleTheme(() => self.replaceWith(themeButton()));
 		},
 	);
 }
@@ -64,7 +65,7 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 		return el("div", { class: "min-h-dvh flex flex-col" }, [
 			skipLink(),
 			state.error ? errorBanner(state.error) : null,
-			el("header", { class: "px-4 py-2 flex justify-end" }, [themeButton()]),
+			el("header", { class: "px-4 py-2 flex justify-end items-center gap-1" }, [installButton("from-sm", "inline-flex"), themeButton()]),
 			el("main", { id: "main", class: "flex-1 flex flex-col items-center px-4 pt-[5vh] pb-12 gap-6" }, [
 				el("h1", { class: "contents" }, [wordmark("large")]),
 				el("div", { class: "relative w-full max-w-4xl" }, [searchBar, renderRadicalPicker(state, actions)]),
@@ -87,11 +88,11 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 		// Phones: wordmark and theme on one row, the search bar full width below. Wider: one row.
 		el("header", { class: "border-b border-border-subtle px-3 sm:px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2" }, [
 			wordmark("small"),
-			el("div", { class: "ml-auto sm:order-3" }, [themeButton()]),
+			el("div", { class: "ml-auto sm:order-3 flex items-center gap-1" }, [installButton("never", "inline-flex"), themeButton()]),
 			el("div", { class: "relative basis-full sm:basis-auto sm:flex-1 sm:max-w-3xl sm:order-2" }, [searchBar, renderRadicalPicker(state, actions)]),
 		]),
 		resultsAnnouncer(state),
-		el("main", { id: "main", class: "flex-1 min-h-0 grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" }, [
+		el("main", { id: "main", class: "flex-1 min-h-0 grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" }, [
 			el("div", { class: `min-h-0 border-r border-border-subtle ${showingDetail ? "hidden md:flex" : "flex"} flex-col ${listMotion}` }, [
 				renderResultsList(state, actions),
 			]),
@@ -99,5 +100,6 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 				renderDetail(state, actions),
 			]),
 		]),
+		renderCompactFooter(),
 	]);
 }

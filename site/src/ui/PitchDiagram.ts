@@ -9,7 +9,7 @@ function pattern(reading: string, downstep: number): HTMLElement {
 		return el("span", { class: `pitch-mora ${high[i] ? "pitch-high" : "pitch-low"} ${step ? "pitch-step" : ""}` }, [m]);
 	});
 	const label = `${reading}, pitch accent ${downstep}, ${pitchType(mora.length, downstep)}`;
-	return el("span", { class: "inline-flex items-stretch", role: "img", "aria-label": label, lang: "ja" }, [
+	return el("span", { class: "inline-flex flex-wrap items-stretch", role: "img", "aria-label": label, lang: "ja" }, [
 		...cells,
 		downstep === mora.length ? el("span", { class: "pitch-tail" }) : null,
 		el("span", { class: "text-muted text-xs ml-1.5 self-center" }, [`[${downstep}]`]),

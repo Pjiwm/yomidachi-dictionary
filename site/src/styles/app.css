@@ -145,12 +145,49 @@
 	@apply inline-block bg-primary text-surface text-xs px-3 py-0.5 rounded;
 }
 
-@utility icon-button {
-	@apply inline-flex items-center justify-center min-w-11 min-h-11 text-muted hover:text-accent transition-colors;
+/* Every control answers hover and press the same way: a tint of the text
+   colour, which reads alike on any surface in both themes (the sunken surface
+   is nearly invisible on dark), and a slight shrink while held. The accent is
+   left for selection, links and focus, so it keeps meaning something. */
+@utility pressable {
+	@apply transition duration-150 ease-out active:scale-[0.97] active:duration-75 motion-reduce:active:scale-100 disabled:pointer-events-none;
 }
 
-@utility search-input {
-	@apply w-full bg-surface-elevated text-primary border border-border-default rounded-lg outline-none placeholder:text-muted focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 transition-colors;
+@utility icon-button {
+	@apply pressable inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg text-muted hover:text-primary hover:bg-primary/6 active:bg-primary/10;
+}
+
+@utility btn {
+	@apply pressable inline-flex items-center justify-center gap-2 rounded-lg border border-border-default text-secondary font-medium hover:bg-primary/5 hover:text-primary hover:border-border-strong active:bg-primary/10;
+}
+
+@utility btn-quiet {
+	@apply pressable rounded-md text-muted hover:text-primary hover:bg-primary/5 active:bg-primary/10;
+}
+
+@utility btn-primary {
+	@apply pressable bg-primary text-surface hover:bg-primary/85 active:bg-primary/75;
+}
+
+/* Full-width rows tint but do not shrink: a whole list row moving reads as a glitch. */
+@utility row-link {
+	@apply transition-colors duration-150 hover:bg-primary/4 active:bg-primary/8;
+}
+
+@utility chip-action {
+	@apply pressable hover:border-border-strong hover:text-primary hover:bg-primary/5 active:bg-primary/10;
+}
+
+/* The box around the search input and its buttons; the input itself is bare. */
+@utility search-field {
+	@apply flex items-center w-full p-1 bg-surface-elevated border border-border-default rounded-lg transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30;
+}
+
+/* The theme toggle cross-fades the whole page where the browser can. */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 220ms;
+	animation-timing-function: ease-out;
 }
 
 @utility sr-only-focusable {

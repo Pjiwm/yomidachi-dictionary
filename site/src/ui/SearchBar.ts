@@ -2,7 +2,7 @@ import type { Actions } from "../state/actions.ts";
 import { navigate } from "../state/router.ts";
 import type { AppState } from "../state/state.ts";
 import { button, el } from "./dom.ts";
-import { icon } from "./icons.ts";
+import { icon, spinner } from "./icons.ts";
 
 export function renderSearchBar(state: AppState, actions: Actions | null, size: "large" | "compact"): HTMLElement {
 	const input = el("input", {
@@ -17,13 +17,16 @@ export function renderSearchBar(state: AppState, actions: Actions | null, size: 
 		autocapitalize: "off",
 		spellcheck: "false",
 		"aria-label": "Search the dictionary",
-		class: size === "large" ? "search-input text-lg pl-4 pr-36 py-3" : "search-input text-base pl-4 pr-32 py-2",
+		class: `flex-1 min-w-0 bg-transparent text-primary outline-none placeholder:text-muted pl-3 ${size === "large" ? "text-lg" : "text-base"}`,
 	});
 	if (size === "large" && !matchMedia("(pointer: coarse)").matches) input.autofocus = true;
 
+	// One square size for all three buttons; with the field's padding it also sets the field's height.
+	const side = size === "large" ? "w-11 h-11" : "w-9 h-9";
+
 	const radicals = button(
 		{
-			class: `absolute inset-y-0 right-11 flex items-center justify-center min-w-11 transition-colors ${state.radicalPicker ? "text-accent" : "text-muted hover:text-primary"}`,
+			class: `btn-quiet ${side} flex items-center justify-center shrink-0 ${state.radicalPicker ? "text-accent" : ""}`,
 			"aria-label": "Find kanji by radical",
 			title: "Find kanji by radical",
 			"aria-expanded": String(Boolean(state.radicalPicker)),
@@ -32,7 +35,7 @@ export function renderSearchBar(state: AppState, actions: Actions | null, size: 
 		() => (state.radicalPicker ? actions?.closeRadicalPicker() : void actions?.openRadicalPicker()),
 	);
 	const clear = button(
-		{ class: "absolute inset-y-0 right-22 flex items-center justify-center min-w-10 text-muted hover:text-primary transition-colors", "aria-label": "Clear search" },
+		{ class: `btn-quiet ${side} flex items-center justify-center shrink-0`, "aria-label": "Clear search" },
 		[icon("x", size === "large" ? 18 : 16)],
 		() => {
 			input.value = "";
@@ -43,9 +46,9 @@ export function renderSearchBar(state: AppState, actions: Actions | null, size: 
 	const submit = el("button", {
 		type: "submit",
 		"aria-label": "Search",
-		class: "absolute inset-y-1 right-1 flex items-center justify-center w-10 rounded-md bg-primary text-surface hover:bg-accent transition-colors",
-	}, [icon("search", 18)]);
-	const form = el("form", { role: "search", class: "relative" }, [input, clear, radicals, submit]);
+		class: `btn-primary ${side} flex items-center justify-center shrink-0 rounded ml-1`,
+	}, [state.searching ? spinner(18) : icon("search", 18)]);
+	const form = el("form", { role: "search", class: "search-field" }, [input, clear, radicals, submit]);
 	const syncClear = () => clear.classList.toggle("hidden", input.value === "");
 	input.addEventListener("input", syncClear);
 	form.addEventListener("submit", (e) => {

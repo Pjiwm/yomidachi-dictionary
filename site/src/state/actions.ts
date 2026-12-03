@@ -1,4 +1,4 @@
-import { type DictRepository, KANJI_LIMIT, KANJI_STRIP } from "../db/repository.ts";
+import { type DictRepository, KANJI_PAGE, KANJI_STRIP } from "../db/repository.ts";
 import { hasWildcard, parseQuery } from "../search/query.ts";
 import { resolveFilter, type ResolvedFilter } from "../search/filters.ts";
 import type { Route } from "./router.ts";
@@ -47,26 +47,36 @@ export class Actions {
 
 	private async search(query: string, limit: number, keepResults = false): Promise<void> {
 		const token = ++this.searchToken;
-		this.store.update({ query, resultLimit: limit, kanjiExpanded: keepResults && this.store.current.kanjiExpanded });
+		this.store.update({
+			query,
+			resultLimit: limit,
+			kanjiExpanded: keepResults && this.store.current.kanjiExpanded,
+			kanjiLimit: keepResults ? this.store.current.kanjiLimit : KANJI_PAGE,
+			loadingMore: keepResults ? "words" : null,
+		});
 		if (!query.trim()) {
 			this.store.update({ results: null, searching: false });
 			return;
 		}
 		this.store.update({ error: null });
-		const skeleton = setTimeout(() => {
-			if (token === this.searchToken) this.store.update({ searching: true });
-		}, SKELETON_DELAY_MS);
+		// A longer list of the same search keeps what is on screen; only a new search blanks it.
+		const skeleton = keepResults
+			? undefined
+			: setTimeout(() => {
+					if (token === this.searchToken) this.store.update({ searching: true });
+				}, SKELETON_DELAY_MS);
 		try {
 			const results = await this.runSearch(query, limit);
 			if (token !== this.searchToken) return;
-			this.store.update({ results, searching: false });
+			this.store.update({ results, searching: false, loadingMore: null });
 		} catch (err) {
 			if (token !== this.searchToken) return;
 			console.error(err);
 			// The usual cause is a deploy replacing the database files under an open tab.
 			this.store.update({
-				results: { words: [], kanji: [] },
+				results: { words: [], kanji: [], kanjiTotal: 0 },
 				searching: false,
+				loadingMore: null,
 				error: "The dictionary was updated while this page was open. Reload to continue.",
 			});
 		} finally {
@@ -80,29 +90,37 @@ export class Actions {
 		const kanjiOnly = resolved.some((f) => f.kind === "kanjiOnly");
 		const filters = resolved.filter((f) => f.kind !== "kanjiOnly");
 
-		const kanjiLimit = kanjiOnly || this.store.current.kanjiExpanded ? KANJI_LIMIT : KANJI_STRIP;
+		const kanjiLimit = kanjiOnly || this.store.current.kanjiExpanded ? this.store.current.kanjiLimit : KANJI_STRIP;
 		let results: SearchResults;
 		if (filters.length > 0 || hasWildcard(text)) {
 			results = await this.repository.advancedSearch(text, filters, limit, kanjiLimit);
 		} else {
-			const [words, kanji] = await Promise.all([
+			const [words, page] = await Promise.all([
 				kanjiOnly ? Promise.resolve([]) : this.repository.search(text, limit),
 				this.repository.kanjiForText(text, kanjiLimit),
 			]);
-			results = { words, kanji };
+			results = { words, kanji: page.kanji, kanjiTotal: page.total };
 		}
-		return kanjiOnly ? { words: [], kanji: results.kanji } : results;
+		return kanjiOnly ? { ...results, words: [] } : results;
 	}
 
-	/* The collapsed strip only fetched its own rows; expanding fetches the rest. */
-	private async loadAllKanji(): Promise<void> {
-		const { query, results } = this.store.current;
-		if (!results || results.kanji.length < KANJI_STRIP) return;
+	/* The collapsed strip only fetched its own rows; expanding and "Show more" fetch up to the limit. */
+	private async loadKanjiUpToLimit(): Promise<void> {
+		const { query, results, kanjiLimit } = this.store.current;
+		if (!results || results.kanji.length >= Math.min(kanjiLimit, results.kanjiTotal)) return;
 		const { text, chips } = parseQuery(query);
 		const filters = chips.map(resolveFilter).filter((f): f is ResolvedFilter => f !== null && f.kind !== "kanjiOnly");
-		const kanji = await this.repository.advancedKanji(text, filters, KANJI_LIMIT).catch(() => results.kanji);
+		this.store.update({ loadingMore: "kanji" });
+		const page = await this.repository.advancedKanji(text, filters, kanjiLimit).catch(() => null);
 		const current = this.store.current;
-		if (current.query === query && current.results) this.store.update({ results: { ...current.results, kanji } });
+		if (current.query !== query || !current.results) return;
+		const merged = page ? { ...current.results, kanji: page.kanji, kanjiTotal: page.total } : current.results;
+		this.store.update({ results: merged, loadingMore: current.loadingMore === "kanji" ? null : current.loadingMore });
+	}
+
+	async showMoreKanji(): Promise<void> {
+		this.store.update({ kanjiLimit: this.store.current.kanjiLimit + KANJI_PAGE });
+		await this.loadKanjiUpToLimit();
 	}
 
 	private async loadWord(sequence: number): Promise<void> {
@@ -174,7 +192,7 @@ export class Actions {
 	toggleKanjiExpanded(): void {
 		const expanded = !this.store.current.kanjiExpanded;
 		this.store.update({ kanjiExpanded: expanded });
-		if (expanded) void this.loadAllKanji();
+		if (expanded) void this.loadKanjiUpToLimit();
 	}
 
 	async followReference(term: string): Promise<Route | null> {

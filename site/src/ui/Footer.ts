@@ -2,6 +2,8 @@ import type { Actions } from "../state/actions.ts";
 import type { AppState } from "../state/state.ts";
 import { el } from "./dom.ts";
 
+const REPOSITORY = "https://github.com/Pjiwm/yomidachi-dictionary";
+
 const SOURCES: [string, string, string][] = [
 	["JMdict, KANJIDIC2 and RADKFILE", "https://www.edrdg.org/", "EDRDG, CC BY-SA 3.0"],
 	["JLPT lists", "https://www.tanos.co.uk/jlpt/", "Jonathan Waller, CC BY"],
@@ -26,9 +28,24 @@ export function renderFooter(_state: AppState, _actions: Actions | null): HTMLEl
 			]),
 			el("p", {}, [
 				"The database is a derivative work under CC BY-SA. Site source on ",
-				link("GitHub", "https://github.com/Pjiwm/yomidachi-dictionary"),
+				link("GitHub", REPOSITORY),
 				", MIT licensed. The Yomidachi name is not covered by that license.",
 			]),
+		]),
+	]);
+}
+
+/* The search and entry pages fill the viewport, so their credits get one line
+   and only on screens with room to spare; the full text lives on the home page. */
+export function renderCompactFooter(): HTMLElement {
+	return el("footer", { class: "hidden md:block border-t border-border-subtle px-4 text-muted text-xs" }, [
+		el("p", { class: "truncate py-2" }, [
+			"Dictionary data: ",
+			...SOURCES.flatMap(([name, href]) => [link(name, href), " · "]),
+			"Source on ",
+			link("GitHub", REPOSITORY),
+			" · ",
+			el("a", { href: "#/", class: "underline hover:text-accent" }, ["Licenses"]),
 		]),
 	]);
 }

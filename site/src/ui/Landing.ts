@@ -62,7 +62,7 @@ function code(text: string): HTMLElement {
 }
 
 function chipButton(token: string, label: string): HTMLElement {
-	return button({ class: "chip hover:border-accent hover:text-accent transition-colors", title: token }, [label], () => insertIntoSearch(token, true));
+	return button({ class: "chip chip-action", title: token }, [label], () => insertIntoSearch(token, true));
 }
 
 function group(g: FilterGroup): HTMLElement {

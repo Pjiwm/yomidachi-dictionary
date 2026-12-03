@@ -44,7 +44,11 @@ export interface AppState {
 	/* How many words the current search asked for; "Show more" raises it. */
 	resultLimit: number;
 	searching: boolean;
+	/* Which "Show more" is fetching; the list stays up instead of the skeleton. */
+	loadingMore: "words" | "kanji" | null;
 	kanjiExpanded: boolean;
+	/* How many kanji the expanded panel asks for; its "Show more" raises it. */
+	kanjiLimit: number;
 	detail: Detail | null;
 	detailLoading: boolean;
 	radicalPicker: RadicalPicker | null;
@@ -58,7 +62,9 @@ export const initialState: AppState = {
 	results: null,
 	resultLimit: 25,
 	searching: false,
+	loadingMore: null,
 	kanjiExpanded: false,
+	kanjiLimit: 100,
 	detail: null,
 	detailLoading: false,
 	radicalPicker: null,

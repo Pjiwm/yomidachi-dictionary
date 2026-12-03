@@ -3,6 +3,7 @@ import { openDatabase } from "./db/worker.ts";
 import { Actions } from "./state/actions.ts";
 import { Store } from "./state/state.ts";
 import { renderLayout } from "./ui/Layout.ts";
+import { watchInstallability } from "./ui/install.ts";
 import { followSystemTheme } from "./ui/theme.ts";
 
 const root = document.getElementById("app");
@@ -46,6 +47,7 @@ store.subscribe((state) => {
 });
 store.update({});
 followSystemTheme();
+watchInstallability(() => store.update({}));
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
 	window.addEventListener("load", () => {

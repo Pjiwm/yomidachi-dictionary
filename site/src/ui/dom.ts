@@ -25,11 +25,35 @@ export function button(
 	return node;
 }
 
+const COPIED_MS = 1400;
+
+/* The clipboard gives no sign of its own, so the button says it worked for a moment. */
+function flashCopied(node: HTMLButtonElement, confirmation: (Node | string)[]): void {
+	if (node.dataset.copied) return;
+	const original = [...node.childNodes];
+	node.dataset.copied = "true";
+	// Holds the width so the neighbours do not shift while the shorter content shows.
+	node.style.minWidth = `${node.offsetWidth}px`;
+	node.replaceChildren(...confirmation);
+	setTimeout(() => {
+		node.replaceChildren(...original);
+		delete node.dataset.copied;
+	}, COPIED_MS);
+}
+
 export function copyButton(text: string, size = 16): HTMLButtonElement {
 	const label = `Copy ${text.length > 40 ? `${text.slice(0, 40)}…` : text}`;
 	return button({ class: "icon-button", "aria-label": label, title: "Copy" }, [icon("copy", size)], (e) => {
 		e.stopPropagation();
 		void navigator.clipboard.writeText(text);
+		flashCopied(e.currentTarget as HTMLButtonElement, [icon("check", size)]);
+	});
+}
+
+export function copyEntryButton(entryText: () => string): HTMLButtonElement {
+	return button({ class: "btn px-3 py-2 text-sm shrink-0" }, [icon("copy", 16), "Copy entry"], (e) => {
+		void navigator.clipboard.writeText(entryText());
+		flashCopied(e.currentTarget as HTMLButtonElement, [icon("check", 16), "Copied"]);
 	});
 }
 
@@ -94,11 +118,13 @@ export function insertIntoSearch(text: string, asToken: boolean, focus = true): 
 	if (focus) input.focus();
 }
 
+const CHIP_VARIANTS = {
+	outline: "chip chip-action",
+	common: "chip border-common text-common pressable hover:bg-common/10 active:bg-common/20",
+	filled: "chip-filled pressable hover:bg-primary/85 active:bg-primary/75",
+};
+
 /* A tag chip that adds its filter to the search field when clicked. */
-export function filterChip(label: string, token: string, extra = "chip"): HTMLElement {
-	return button(
-		{ class: `${extra} hover:border-accent hover:text-accent transition-colors`, title: token },
-		[label],
-		() => insertIntoSearch(token, true),
-	);
+export function filterChip(label: string, token: string, variant: keyof typeof CHIP_VARIANTS = "outline"): HTMLElement {
+	return button({ class: CHIP_VARIANTS[variant], title: token }, [label], () => insertIntoSearch(token, true));
 }
