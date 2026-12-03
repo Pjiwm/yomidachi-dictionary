@@ -42,6 +42,8 @@ export function watchInstallability(listener: () => void): void {
 type InstallLabel = "from-sm" | "never";
 
 const LABEL_CLASSES: Record<InstallLabel, string | null> = { "from-sm": "hidden sm:inline", never: null };
+/* Square while it shows only the icon, padded once the label appears. */
+const SHAPE: Record<InstallLabel, string> = { "from-sm": "w-11 sm:w-auto sm:px-3", never: "w-11 sm:w-9" };
 
 /* Null where the browser offers no prompt, so callers place it without checking. */
 export function installButton(label: InstallLabel, placement: string): HTMLButtonElement | null {
@@ -51,7 +53,7 @@ export function installButton(label: InstallLabel, placement: string): HTMLButto
 	const labelClasses = LABEL_CLASSES[label];
 	return button(
 		{
-			class: `btn min-w-11 h-11 sm:min-w-9 sm:h-9 px-3 text-sm shrink-0 ${placement}`,
+			class: `btn h-11 sm:h-9 ${SHAPE[label]} text-sm shrink-0 ${placement}`,
 			"aria-label": "Download Yomidachi as a web app",
 			title: "Download web app",
 		},
