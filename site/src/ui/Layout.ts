@@ -96,7 +96,7 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 			el("div", { class: "relative basis-full sm:basis-auto sm:flex-1 sm:max-w-3xl sm:order-2" }, [searchBar, renderRadicalPicker(state, actions)]),
 		]),
 		resultsAnnouncer(state),
-		el("main", { id: "main", class: "flex-1 min-h-0 grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" }, [
+		el("main", { id: "main", class: "flex-1 min-h-0 grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" }, [
 			el("div", { class: `min-h-0 border-r border-border-subtle ${showingDetail ? "hidden md:flex" : "flex"} flex-col ${listMotion}` }, [
 				renderResultsList(state, actions),
 			]),
