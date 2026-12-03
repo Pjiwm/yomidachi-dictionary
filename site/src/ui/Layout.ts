@@ -18,8 +18,8 @@ function themeButton(): HTMLButtonElement {
 		{ class: "icon-button", "aria-label": dark ? "Switch to light theme" : "Switch to dark theme" },
 		[icon(dark ? "sun" : "moon", 18)],
 		(e) => {
-			toggleTheme();
-			(e.currentTarget as HTMLButtonElement).replaceWith(themeButton());
+			const self = e.currentTarget as HTMLButtonElement;
+			toggleTheme(() => self.replaceWith(themeButton()));
 		},
 	);
 }

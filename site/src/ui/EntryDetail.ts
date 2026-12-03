@@ -4,7 +4,7 @@ import type { AppState, WordDetail } from "../state/state.ts";
 import { tokenForCode } from "../search/filters.ts";
 import { formatPos, posCodes, posLabel } from "../search/pos.ts";
 import type { DictEntry, KanjiEntry } from "../types.ts";
-import { bone, button, copyButton, el, filterChip, ja, link, skeleton } from "./dom.ts";
+import { bone, button, copyButton, copyEntryButton, el, filterChip, ja, link, skeleton } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { renderKanjiDetail } from "./KanjiDetail.ts";
 import { renderPitchDiagram } from "./PitchDiagram.ts";
@@ -83,10 +83,7 @@ function wordDetail(detail: WordDetail, query: string, actions: Actions | null):
 		detail.senses.filter((s) => s.term !== primary.term || s.reading !== primary.reading),
 		(s) => `${s.term}|${s.reading}`,
 	);
-	const copyAll = () => {
-		const translations = senses.map((s) => s.translation).join("; ");
-		void navigator.clipboard.writeText(`${primary.term}【${primary.reading}】/ ${translations}`);
-	};
+	const entryText = () => `${primary.term}【${primary.reading}】/ ${senses.map((s) => s.translation).join("; ")}`;
 
 	return el("article", { class: "p-6" }, [
 		el("div", { class: "flex justify-between items-start gap-4" }, [
@@ -102,16 +99,16 @@ function wordDetail(detail: WordDetail, query: string, actions: Actions | null):
 					copyButton(primary.reading),
 				]),
 			]),
-			button({ class: "flex items-center gap-1.5 px-3 py-2 border border-border-default rounded-lg text-muted hover:text-accent hover:border-accent transition-colors text-sm shrink-0" }, [icon("copy", 16), "Copy entry"], copyAll),
+			copyEntryButton(entryText),
 		]),
 		el("div", { class: "flex gap-2 mt-3 flex-wrap" }, [
-			primary.frequency > 0 ? filterChip("common", "is:common", "chip border-common text-common") : null,
+			primary.frequency > 0 ? filterChip("common", "is:common", "common") : null,
 			primary.jlptLevel ? filterChip(`JLPT N${primary.jlptLevel}`, `jlpt:n${primary.jlptLevel}`) : null,
 			...posCodes(primary.pos).map((code) => {
 				const label = posLabel(code);
 				const token = tokenForCode(code);
 				if (!label) return null;
-				return token ? filterChip(label, token, "chip-filled") : el("span", { class: "chip-filled" }, [label]);
+				return token ? filterChip(label, token, "filled") : el("span", { class: "chip-filled" }, [label]);
 			}),
 		]),
 		section("Meanings", senses.map((s, i) => senseRow(s, i, actions))),

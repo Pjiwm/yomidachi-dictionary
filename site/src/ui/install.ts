@@ -51,7 +51,7 @@ export function installButton(label: InstallLabel, placement: string): HTMLButto
 	const labelClasses = LABEL_CLASSES[label];
 	return button(
 		{
-			class: `items-center justify-center gap-2 min-w-11 h-11 sm:min-w-9 sm:h-9 px-3 rounded-md border border-border-default text-secondary text-sm font-medium hover:border-accent hover:text-accent transition-colors shrink-0 ${placement}`,
+			class: `btn min-w-11 h-11 sm:min-w-9 sm:h-9 px-3 text-sm shrink-0 ${placement}`,
 			"aria-label": "Install Yomidachi as an app",
 			title: "Install app",
 		},

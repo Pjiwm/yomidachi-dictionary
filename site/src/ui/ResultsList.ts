@@ -3,7 +3,7 @@ import { formatRoute } from "../state/router.ts";
 import type { AppState } from "../state/state.ts";
 import type { KanjiEntry, WordSummary } from "../types.ts";
 import { bone, button, el, ja, link, skeleton } from "./dom.ts";
-import { icon } from "./icons.ts";
+import { icon, spinner } from "./icons.ts";
 
 import { KANJI_STRIP } from "../db/repository.ts";
 
@@ -19,7 +19,7 @@ function kanjiTile(k: KanjiEntry, query: string, selected: boolean): HTMLElement
 		formatRoute({ kind: "kanji", character: k.character, query }),
 		{
 			class: `flex flex-col items-center justify-center gap-0.5 w-[4.25rem] h-[4.25rem] px-1 rounded-lg border transition-colors ${
-				selected ? "border-border-strong bg-surface-sunken" : "border-border-subtle hover:bg-surface-sunken"
+				selected ? "border-border-strong bg-primary/6" : "border-border-subtle hover:border-border-default hover:bg-primary/4 active:bg-primary/8"
 			}`,
 			title: k.meanings,
 			"aria-label": `${k.character}, ${k.meanings}`,
@@ -43,7 +43,7 @@ function wordRow(w: WordSummary, query: string, selected: boolean): HTMLElement 
 	return link(
 		formatRoute({ kind: "word", sequence: w.sequence, query }),
 		{
-			class: `block w-full min-h-14 px-4 py-2 border-b border-border-subtle hover:bg-surface-sunken transition-colors ${selected ? "bg-surface-sunken" : ""}`,
+			class: `block w-full min-h-14 px-4 py-2 border-b border-border-subtle ${selected ? "bg-primary/6" : "row-link"}`,
 			"aria-current": selected ? "page" : "false",
 		},
 		[
@@ -55,6 +55,17 @@ function wordRow(w: WordSummary, query: string, selected: boolean): HTMLElement 
 			el("div", { class: "text-secondary text-xs truncate" }, [w.gloss]),
 		],
 	);
+}
+
+/* Loads the next page of a section; while it does, it says so and cannot be pressed twice. */
+function moreButton(label: string, busy: boolean, onClick: () => void): HTMLButtonElement {
+	const node = button(
+		{ class: "row-link w-full min-h-12 flex items-center justify-center gap-2 text-sm text-muted hover:text-primary border-b border-border-subtle disabled:pointer-events-none", "aria-busy": String(busy) },
+		busy ? [spinner(14), label] : [label],
+		onClick,
+	);
+	node.disabled = busy;
+	return node;
 }
 
 export function renderResultsList(state: AppState, actions: Actions | null): HTMLElement {
@@ -91,7 +102,7 @@ export function renderResultsList(state: AppState, actions: Actions | null): HTM
 		const toggle =
 			kanjiTotal > COLLAPSED_KANJI
 				? button(
-						{ class: "flex items-center gap-1 min-h-11 px-2 -mr-2 text-xs text-muted hover:text-secondary", "aria-expanded": String(state.kanjiExpanded) },
+						{ class: "btn-quiet flex items-center gap-1 min-h-11 px-2 -mr-2 text-xs", "aria-expanded": String(state.kanjiExpanded) },
 						[state.kanjiExpanded ? "Show fewer" : "Show all", icon("chevronDown", 12)],
 						() => actions?.toggleKanjiExpanded(),
 					)
@@ -102,26 +113,14 @@ export function renderResultsList(state: AppState, actions: Actions | null): HTM
 			el("div", { class: "flex flex-wrap gap-2 px-4 py-3 border-b border-border-subtle" }, shown.map((k) => kanjiTile(k, state.query, k.character === selectedKanji))),
 		);
 		if (state.kanjiExpanded && kanji.length < kanjiTotal) {
-			sections.push(
-				button(
-					{ class: "w-full min-h-12 text-sm text-muted hover:text-secondary border-b border-border-subtle" },
-					[`Show more kanji (${kanji.length} of ${kanjiTotal})`],
-					() => void actions?.showMoreKanji(),
-				),
-			);
+			sections.push(moreButton(`Show more kanji (${kanji.length} of ${kanjiTotal})`, state.loadingMore === "kanji", () => void actions?.showMoreKanji()));
 		}
 	}
 
 	if (words.length) {
 		sections.push(sectionHeader("Words", words.length, null), ...words.map((w) => wordRow(w, state.query, w.sequence === selectedSequence)));
 		if (words.length >= state.resultLimit) {
-			sections.push(
-				button(
-					{ class: "w-full min-h-12 text-sm text-muted hover:text-secondary border-b border-border-subtle" },
-					["Show more"],
-					() => void actions?.showMoreResults(),
-				),
-			);
+			sections.push(moreButton("Show more", state.loadingMore === "words", () => void actions?.showMoreResults()));
 		}
 	}
 

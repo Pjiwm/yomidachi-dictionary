@@ -52,19 +52,23 @@ export class Actions {
 			resultLimit: limit,
 			kanjiExpanded: keepResults && this.store.current.kanjiExpanded,
 			kanjiLimit: keepResults ? this.store.current.kanjiLimit : KANJI_PAGE,
+			loadingMore: keepResults ? "words" : null,
 		});
 		if (!query.trim()) {
 			this.store.update({ results: null, searching: false });
 			return;
 		}
 		this.store.update({ error: null });
-		const skeleton = setTimeout(() => {
-			if (token === this.searchToken) this.store.update({ searching: true });
-		}, SKELETON_DELAY_MS);
+		// A longer list of the same search keeps what is on screen; only a new search blanks it.
+		const skeleton = keepResults
+			? undefined
+			: setTimeout(() => {
+					if (token === this.searchToken) this.store.update({ searching: true });
+				}, SKELETON_DELAY_MS);
 		try {
 			const results = await this.runSearch(query, limit);
 			if (token !== this.searchToken) return;
-			this.store.update({ results, searching: false });
+			this.store.update({ results, searching: false, loadingMore: null });
 		} catch (err) {
 			if (token !== this.searchToken) return;
 			console.error(err);
@@ -72,6 +76,7 @@ export class Actions {
 			this.store.update({
 				results: { words: [], kanji: [], kanjiTotal: 0 },
 				searching: false,
+				loadingMore: null,
 				error: "The dictionary was updated while this page was open. Reload to continue.",
 			});
 		} finally {
@@ -105,10 +110,12 @@ export class Actions {
 		if (!results || results.kanji.length >= Math.min(kanjiLimit, results.kanjiTotal)) return;
 		const { text, chips } = parseQuery(query);
 		const filters = chips.map(resolveFilter).filter((f): f is ResolvedFilter => f !== null && f.kind !== "kanjiOnly");
+		this.store.update({ loadingMore: "kanji" });
 		const page = await this.repository.advancedKanji(text, filters, kanjiLimit).catch(() => null);
 		const current = this.store.current;
-		if (!page || current.query !== query || !current.results) return;
-		this.store.update({ results: { ...current.results, kanji: page.kanji, kanjiTotal: page.total } });
+		if (current.query !== query || !current.results) return;
+		const merged = page ? { ...current.results, kanji: page.kanji, kanjiTotal: page.total } : current.results;
+		this.store.update({ results: merged, loadingMore: current.loadingMore === "kanji" ? null : current.loadingMore });
 	}
 
 	async showMoreKanji(): Promise<void> {
