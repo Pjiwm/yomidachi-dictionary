@@ -1,6 +1,7 @@
 import type { OfflineDictionary, OfflineStatus } from "../offline/dictionary.ts";
 import { button, el } from "./dom.ts";
 import { icon } from "./icons.ts";
+import { isInstalledApp } from "./install.ts";
 
 const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`;
 
@@ -58,9 +59,17 @@ function body(status: Exclude<OfflineStatus, { kind: "unsupported" }>, offline: 
 	}
 }
 
-/* The offline dictionary's one control, on the home page. Nothing at all where it cannot work. */
+/* A browser tab shares its storage with the installed app, so a tab still needs
+   the controls for a copy that exists: without them it stays pinned to an old
+   dictionary with no way to update or remove it. */
+function offeredHere(status: OfflineStatus): boolean {
+	const nothingStored = status.kind === "absent" && status.storedBytes === 0;
+	return isInstalledApp() || !nothingStored;
+}
+
+/* The offline dictionary's one control, on the home page of the installed app. Nothing at all where it cannot work. */
 export function renderOfflinePanel(status: OfflineStatus, offline: OfflineDictionary): HTMLElement | null {
-	if (status.kind === "unsupported") return null;
+	if (status.kind === "unsupported" || !offeredHere(status)) return null;
 	const { text, controls, bar } = body(status, offline);
 	return el("section", { class: "mt-6 pt-4 border-t border-border-subtle", "aria-label": "Offline dictionary" }, [
 		el("h2", { class: "section-label mb-2" }, ["Offline dictionary"]),

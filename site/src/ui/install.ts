@@ -12,8 +12,13 @@ interface BeforeInstallPromptEvent extends Event {
 let pending: BeforeInstallPromptEvent | null = null;
 let onChange: () => void = () => {};
 
+/* iOS home-screen apps predate the display-mode query and report through navigator.standalone instead. */
+export function isInstalledApp(): boolean {
+	return matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
 export function canInstall(): boolean {
-	return pending !== null && !matchMedia("(display-mode: standalone)").matches;
+	return pending !== null && !isInstalledApp();
 }
 
 export async function promptInstall(): Promise<void> {
