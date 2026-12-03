@@ -50,23 +50,27 @@ class Tile:
         )
 
 
-# Launchers crop or pad whatever they are given. Firefox on Android sets a
-# transparent icon on a white tile, so every install icon is opaque and
-# square, and the launcher does the rounding.
-INSTALL = Tile(mark_scale=0.58)
-# Android may crop a maskable icon to the central 80% circle.
+# Desktop browsers and operating systems show the "any" icon as is, so it
+# carries its own corners like a native app icon.
+DESKTOP = Tile(mark_scale=0.58, corner_radius=200)
+# Phone launchers do their own rounding and set a transparent icon on a white
+# tile, so these are opaque squares. Android may crop to the central 80% circle.
 MASKABLE = Tile(mark_scale=0.44)
+# iOS rounds the corners itself and never crops further.
+APPLE_TOUCH = Tile(mark_scale=0.58)
 # A browser tab shows the file as is, so only these carry their own corners.
 FAVICON = Tile(mark_scale=0.66, corner_radius=224)
 # At 16px a 46-unit stroke is under one pixel and the book outline vanishes.
 FAVICON_SMALL = Tile(mark_scale=0.7, corner_radius=224, stroke=72)
 
-INSTALL_ICONS: list[tuple[str, Tile, int]] = [
-    ("icon-192.png", INSTALL, 192),
-    ("icon-512.png", INSTALL, 512),
+OPAQUE_ICONS: list[tuple[str, Tile, int]] = [
     ("icon-192-maskable.png", MASKABLE, 192),
     ("icon-512-maskable.png", MASKABLE, 512),
-    ("apple-touch-icon.png", INSTALL, 180),
+    ("apple-touch-icon.png", APPLE_TOUCH, 180),
+]
+ROUNDED_ICONS: list[tuple[str, Tile, int]] = [
+    ("icon-192.png", DESKTOP, 192),
+    ("icon-512.png", DESKTOP, 512),
 ]
 FAVICON_PNGS: list[tuple[str, Tile, int]] = [
     ("favicon-16x16.png", FAVICON_SMALL, 16),
@@ -94,11 +98,11 @@ def drop_alpha(target: Path) -> None:
 def main() -> None:
     ICONS_DIR.mkdir(parents=True, exist_ok=True)
 
-    for name, tile, size in INSTALL_ICONS:
+    for name, tile, size in OPAQUE_ICONS:
         rasterize(tile, size, ICONS_DIR / name)
         drop_alpha(ICONS_DIR / name)
 
-    for name, tile, size in FAVICON_PNGS:
+    for name, tile, size in ROUNDED_ICONS + FAVICON_PNGS:
         rasterize(tile, size, ICONS_DIR / name)
 
     (ICONS_DIR / "favicon.svg").write_text(FAVICON.svg() + "\n", encoding="utf-8")
