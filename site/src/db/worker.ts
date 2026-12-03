@@ -4,7 +4,8 @@ import wasmUrl from "sql.js-httpvfs/dist/sql-wasm.wasm?url";
 
 export type DbWorker = WorkerHttpvfs;
 
+export const DATABASE_CONFIG_PATH = `${import.meta.env.BASE_URL}db/config.json`;
+
 export function openDatabase(): Promise<DbWorker> {
-	const configUrl = `${import.meta.env.BASE_URL}db/config.json`;
-	return createDbWorker([{ from: "jsonconfig", configUrl }], workerUrl, wasmUrl);
+	return createDbWorker([{ from: "jsonconfig", configUrl: DATABASE_CONFIG_PATH }], workerUrl, wasmUrl);
 }

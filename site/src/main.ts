@@ -1,5 +1,6 @@
 import { DictRepository } from "./db/repository.ts";
-import { openDatabase } from "./db/worker.ts";
+import { keepEdgeWarm } from "./db/edgeWarmup.ts";
+import { DATABASE_CONFIG_PATH, openDatabase } from "./db/worker.ts";
 import { Actions } from "./state/actions.ts";
 import { Store } from "./state/state.ts";
 import { renderLayout } from "./ui/Layout.ts";
@@ -55,6 +56,8 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 	});
 }
 
+// Only the deployed site sits behind an edge cache; the dev server reads the files directly.
+if (import.meta.env.PROD) keepEdgeWarm(DATABASE_CONFIG_PATH);
 
 openDatabase()
 	.then((db) => {
