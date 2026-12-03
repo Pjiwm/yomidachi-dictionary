@@ -62,11 +62,14 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 	if (state.route.kind === "home") {
 		lastPane = null;
 		const searchBar = renderSearchBar(state, actions, "large");
-		return el("div", { class: "min-h-dvh flex flex-col" }, [
+		// From sm up the page is one screen tall and the middle scrolls, so opening
+		// the filter list never moves the footer. Phones keep one long page: a
+		// footer held on screen there would cost a quarter of it.
+		return el("div", { class: "min-h-dvh sm:h-dvh flex flex-col" }, [
 			skipLink(),
 			state.error ? errorBanner(state.error) : null,
 			el("header", { class: "px-4 py-2 flex justify-end items-center gap-1" }, [installButton("from-sm", "inline-flex"), themeButton()]),
-			el("main", { id: "main", class: "flex-1 flex flex-col items-center px-4 pt-[5vh] pb-12 gap-6" }, [
+			el("main", { id: "main", class: "flex-1 sm:min-h-0 sm:overflow-y-auto flex flex-col items-center px-4 pt-[5vh] pb-12 gap-6", "data-scroll": "home" }, [
 				el("h1", { class: "contents" }, [wordmark("large")]),
 				el("div", { class: "relative w-full max-w-4xl" }, [searchBar, renderRadicalPicker(state, actions)]),
 				renderLanding(state),
