@@ -5,7 +5,7 @@ import { tokenForCode } from "../search/filters.ts";
 import { formatPos, posCodes, posLabel } from "../search/pos.ts";
 import type { DictEntry, ExampleSentence, KanjiEntry } from "../types.ts";
 import { bone, button, copyButton, copyEntryButton, el, filterChip, ja, link, skeleton } from "./dom.ts";
-import { icon, spinner } from "./icons.ts";
+import { icon } from "./icons.ts";
 import { renderKanjiDetail } from "./KanjiDetail.ts";
 import { renderPitchDiagram } from "./PitchDiagram.ts";
 
@@ -72,14 +72,17 @@ function exampleRow(example: ExampleSentence): HTMLElement {
 function examplesSection(detail: WordDetail, actions: Actions | null): HTMLElement {
 	const loading = detail.examplesOpen && detail.examples === null;
 	const sentences = detail.examplesOpen ? detail.examples : null;
+	// Three rows shaped like the sentences, so the section does not jump when they arrive.
+	const placeholder = (jp: string, en: string) => el("div", { class: "py-3" }, [bone(jp, "1rem", "mb-2.5"), bone(en, "0.75rem")]);
 	return el("section", { class: "border-t border-border-subtle mt-4" }, [
 		el("h2", {}, [
 			button(
 				{ class: "section-label w-full flex items-center justify-between gap-2 py-4 cursor-pointer hover:text-secondary", "aria-expanded": String(detail.examplesOpen) },
-				["Examples", el("span", { class: detail.examplesOpen ? "rotate-180" : "" }, [loading ? spinner(14) : icon("chevronDown", 14)])],
+				["Example sentences", el("span", { class: detail.examplesOpen ? "rotate-180" : "" }, [icon("chevronDown", 14)])],
 				() => void actions?.toggleExamples(),
 			),
 		]),
+		loading ? skeleton([placeholder("45%", "38%"), placeholder("60%", "52%"), placeholder("50%", "34%")], "-mt-2") : null,
 		sentences ? el("ul", { class: "-mt-2" }, sentences.map(exampleRow)) : null,
 	]);
 }
