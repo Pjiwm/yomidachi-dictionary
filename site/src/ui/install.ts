@@ -39,9 +39,9 @@ export function watchInstallability(listener: () => void): void {
 }
 
 /* Where the words "Download web app" show next to the icon. */
-type InstallLabel = "always" | "from-sm" | "never";
+type InstallLabel = "from-sm" | "never";
 
-const LABEL_CLASSES: Record<InstallLabel, string | null> = { always: "", "from-sm": "hidden sm:inline", never: null };
+const LABEL_CLASSES: Record<InstallLabel, string | null> = { "from-sm": "hidden sm:inline", never: null };
 
 /* Null where the browser offers no prompt, so callers place it without checking. */
 export function installButton(label: InstallLabel, placement: string): HTMLButtonElement | null {

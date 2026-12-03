@@ -1,7 +1,6 @@
 import type { Actions } from "../state/actions.ts";
 import type { AppState } from "../state/state.ts";
 import { el } from "./dom.ts";
-import { installButton } from "./install.ts";
 
 const REPOSITORY = "https://github.com/Pjiwm/yomidachi-dictionary";
 
@@ -17,10 +16,8 @@ function link(text: string, href: string): HTMLElement {
 }
 
 export function renderFooter(_state: AppState, _actions: Actions | null): HTMLElement {
-	// Three columns from sm up, so the credits stay centred whatever the button's width.
-	return el("footer", { class: "border-t border-border-subtle px-4 py-6 text-muted text-xs leading-relaxed grid sm:grid-cols-[1fr_minmax(0,42rem)_1fr] items-center gap-4" }, [
-		el("div", { class: "hidden sm:block" }),
-		el("div", { class: "space-y-2" }, [
+	return el("footer", { class: "border-t border-border-subtle px-4 py-6 text-muted text-xs leading-relaxed" }, [
+		el("div", { class: "max-w-2xl mx-auto space-y-2" }, [
 			el("p", {}, [
 				"Dictionary data: ",
 				...SOURCES.flatMap(([name, href, credit], i) => [
@@ -35,7 +32,6 @@ export function renderFooter(_state: AppState, _actions: Actions | null): HTMLEl
 				", MIT licensed. The Yomidachi name is not covered by that license.",
 			]),
 		]),
-		installButton("always", "hidden sm:inline-flex justify-self-end"),
 	]);
 }
 
