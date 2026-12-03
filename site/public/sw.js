@@ -6,8 +6,11 @@
    under the chunk's URL, a partial response would answer every later range
    with the wrong bytes. */
 const CACHE = "yomidachi-shell-v1";
-/* Followed by the database's version directory, so each build has its own cache. */
+/* Followed by the database's version directory, so each build has its own cache.
+   This name and the marker are spelled the same in src/offline/storage.ts. */
 const DB_CACHE_PREFIX = "yomidachi-db-";
+/* The page stores this beside the chunks once every one of them is in. */
+const COMPLETE_MARKER = "complete";
 const BASE = new URL(self.registration.scope).pathname;
 const DB_BASE = `${BASE}db/`;
 const DB_CONFIG = `${DB_BASE}config.json`;
@@ -63,10 +66,25 @@ async function databaseChunk(request) {
 	return fetch(request);
 }
 
-/* The config names the current database version. Fresh when online, so a new
-   dictionary is noticed; the last copy when offline, so the app still starts. */
+/* The stored config, if the dictionary it names is fully stored too. */
+async function pinnedConfig(cache) {
+	const stored = await cache.match(DB_CONFIG);
+	if (!stored) return null;
+	const version = (await stored.clone().json()).urlPrefix.split("/")[0];
+	const marker = await caches.match(`${location.origin}${DB_BASE}${version}/${COMPLETE_MARKER}`, { cacheName: DB_CACHE_PREFIX + version });
+	return marker ? stored : null;
+}
+
+/* The config names the database version the app opens. With a complete
+   offline copy it stays pinned to that copy, so a newer dictionary on the
+   server does not send every read back to the network; the page asks with
+   ?newest to learn there is one, and removing the copy unpins it. Without a
+   copy: fresh when online, the last one seen when not. */
 async function databaseConfig(request) {
+	if (new URL(request.url).search) return fetch(request);
 	const cache = await caches.open(CACHE);
+	const pinned = await pinnedConfig(cache);
+	if (pinned) return pinned;
 	try {
 		const response = await fetch(request);
 		if (response.ok) await cache.put(DB_CONFIG, response.clone());
@@ -122,8 +140,10 @@ self.addEventListener("fetch", (event) => {
 	// Icons, the manifest and the worker files are not hashed: serve the cached
 	// copy for speed but refresh it, so a new icon set reaches installed apps.
 	const immutable = url.pathname.startsWith(`${BASE}assets/`);
+	// ignoreVary: a file stored from a plain fetch must also answer a <script crossorigin>
+	// or stylesheet request, which differ only in headers a server may list under Vary.
 	event.respondWith(
-		caches.match(event.request).then((cached) => {
+		caches.match(event.request, { ignoreVary: true }).then((cached) => {
 			const network = fetch(event.request).then((response) => {
 				if (response.ok) {
 					const copy = response.clone();
