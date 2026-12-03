@@ -78,7 +78,7 @@ export function renderResultsList(state: AppState, actions: Actions | null): HTM
 	}
 	if (!state.results) return empty("Type a word above to search.");
 
-	const { words, kanji } = state.results;
+	const { words, kanji, kanjiTotal } = state.results;
 	if (words.length === 0 && kanji.length === 0) return empty("No results.");
 
 	const route = state.route;
@@ -89,18 +89,27 @@ export function renderResultsList(state: AppState, actions: Actions | null): HTM
 	if (kanji.length) {
 		const shown = state.kanjiExpanded ? kanji : kanji.slice(0, COLLAPSED_KANJI);
 		const toggle =
-			kanji.length >= COLLAPSED_KANJI
+			kanjiTotal > COLLAPSED_KANJI
 				? button(
 						{ class: "flex items-center gap-1 min-h-11 px-2 -mr-2 text-xs text-muted hover:text-secondary", "aria-expanded": String(state.kanjiExpanded) },
-						[state.kanjiExpanded ? "Show fewer" : kanji.length > COLLAPSED_KANJI ? `All ${kanji.length}` : "Show all", icon("chevronDown", 12)],
+						[state.kanjiExpanded ? "Show fewer" : "Show all", icon("chevronDown", 12)],
 						() => actions?.toggleKanjiExpanded(),
 					)
 				: null;
 		if (toggle && state.kanjiExpanded) toggle.querySelector("svg")?.classList.add("rotate-180");
 		sections.push(
-			sectionHeader("Kanji", kanji.length, toggle),
+			sectionHeader("Kanji", kanjiTotal, toggle),
 			el("div", { class: "flex flex-wrap gap-2 px-4 py-3 border-b border-border-subtle" }, shown.map((k) => kanjiTile(k, state.query, k.character === selectedKanji))),
 		);
+		if (state.kanjiExpanded && kanji.length < kanjiTotal) {
+			sections.push(
+				button(
+					{ class: "w-full min-h-12 text-sm text-muted hover:text-secondary border-b border-border-subtle" },
+					[`Show more kanji (${kanji.length} of ${kanjiTotal})`],
+					() => void actions?.showMoreKanji(),
+				),
+			);
+		}
 	}
 
 	if (words.length) {

@@ -37,9 +37,16 @@ export interface Radical {
 	strokes: number;
 }
 
+/* The kanji fetched so far, and how many match in all. */
+export interface KanjiPage {
+	kanji: KanjiEntry[];
+	total: number;
+}
+
 export interface SearchResults {
 	words: WordSummary[];
 	kanji: KanjiEntry[];
+	kanjiTotal: number;
 }
 
 export interface RadicalSearchResult {

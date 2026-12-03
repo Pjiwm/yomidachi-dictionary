@@ -5,6 +5,7 @@ import { hasWildcard } from "../search/query.ts";
 import type {
 	DictEntry,
 	KanjiEntry,
+	KanjiPage,
 	Radical,
 	RadicalSearchResult,
 	SearchResults,
@@ -14,9 +15,9 @@ import type {
 /* Beyond any code point, so `col >= p AND col < p + END` is a prefix range. */
 const PREFIX_END = "\u{10FFFF}";
 /* Each kanji row is a random page over HTTP, so the panel fetches only what the
-   collapsed strip shows; "Show all" asks again with the full limit. */
+   collapsed strip shows; "Show all" asks again for a page, "Show more" for another. */
 export const KANJI_STRIP = 12;
-export const KANJI_LIMIT = 100;
+export const KANJI_PAGE = 100;
 const RADICAL_MATCH_LIMIT = 80;
 
 const ENTRY_SELECT = `
@@ -233,14 +234,14 @@ export class DictRepository {
 	   group. Candidates come from the text hit set, or without text from the
 	   narrowest positive filter's tag range, or last from word_summary by rank. */
 	async advancedSearch(text: string, filters: ResolvedFilter[], limit: number, kanjiLimit: number): Promise<SearchResults> {
-		const [words, kanji] = await Promise.all([
+		const [words, page] = await Promise.all([
 			this.filteredWords(text, filters, limit),
 			this.advancedKanji(text, filters, kanjiLimit),
 		]);
-		return { words, kanji };
+		return { words, kanji: page.kanji, kanjiTotal: page.total };
 	}
 
-	async advancedKanji(text: string, filters: ResolvedFilter[], limit: number): Promise<KanjiEntry[]> {
+	async advancedKanji(text: string, filters: ResolvedFilter[], limit: number): Promise<KanjiPage> {
 		const kanjiFilters = filters.filter((f) => f.kind === "kanji");
 		return kanjiFilters.length ? this.filteredKanji(text, kanjiFilters, limit) : this.kanjiForText(text, limit);
 	}
@@ -344,7 +345,7 @@ export class DictRepository {
 	}
 
 	/* Kanji matching the grade, strokes and jlpt filters, narrowed to the text. */
-	private async filteredKanji(text: string, filters: ResolvedFilter[], limit: number): Promise<KanjiEntry[]> {
+	private async filteredKanji(text: string, filters: ResolvedFilter[], limit: number): Promise<KanjiPage> {
 		const column: Record<string, string> = { grade: "grade", strokes: "stroke_count", jlpt: "jlpt_level" };
 		const clauses: string[] = [];
 		const params: unknown[] = [];
@@ -365,19 +366,24 @@ export class DictRepository {
 			clauses.push("meanings LIKE ?");
 			params.push(`%${text.toLowerCase()}%`);
 		}
-		const rows = await this.query<KanjiRow>(
-			`${KANJI_SELECT} WHERE ${clauses.join(" AND ")} ORDER BY stroke_count, character LIMIT ?`,
-			...params,
-			limit,
-		);
-		return rows.map(toKanji);
+		const where = clauses.join(" AND ");
+		const rows = await this.query<KanjiRow>(`${KANJI_SELECT} WHERE ${where} ORDER BY stroke_count, character LIMIT ?`, ...params, limit);
+		return this.kanjiPage(rows, limit, `SELECT count(*) AS total FROM kanji WHERE ${where}`, params);
+	}
+
+	/* A page that came back short is the whole set, which saves the count query. */
+	private async kanjiPage(rows: KanjiRow[], limit: number, countSql: string, params: unknown[]): Promise<KanjiPage> {
+		const kanji = rows.map(toKanji);
+		if (rows.length < limit) return { kanji, total: rows.length };
+		const [{ total }] = await this.query<{ total: number }>(countSql, ...params);
+		return { kanji, total };
 	}
 
 	/* The kanji panel for a plain search: the characters typed, or kanji read as the kana typed. */
-	async kanjiForText(text: string, limit: number): Promise<KanjiEntry[]> {
-		if (hasKanji(text)) return this.kanjiForWord(text);
-		if (hasKana(text)) return this.kanjiByReading(text, limit);
-		return [];
+	async kanjiForText(text: string, limit: number): Promise<KanjiPage> {
+		if (hasKana(text) && !hasKanji(text)) return this.kanjiByReading(text, limit);
+		const kanji = hasKanji(text) ? await this.kanjiForWord(text) : [];
+		return { kanji, total: kanji.length };
 	}
 
 	/* Every sense of a word, with its translation rebuilt from the glosses
@@ -433,23 +439,20 @@ export class DictRepository {
 	}
 
 	/* Prefix match on reading tokens in either script, via kanji_reading. */
-	async kanjiByReading(reading: string, limit: number): Promise<KanjiEntry[]> {
+	async kanjiByReading(reading: string, limit: number): Promise<KanjiPage> {
 		const hira = toHiragana(reading);
 		const kata = toKatakana(reading);
-		const rows = await this.query<KanjiRow>(
-			`WITH matched AS MATERIALIZED (
+		const matched = `WITH matched AS MATERIALIZED (
 			   SELECT character FROM kanji_reading WHERE reading >= ? AND reading < ?
 			   UNION SELECT character FROM kanji_reading WHERE reading >= ? AND reading < ?
-			 )
-			 ${KANJI_SELECT} WHERE character IN (SELECT character FROM matched)
-			 ORDER BY stroke_count, character LIMIT ?`,
-			hira,
-			hira + PREFIX_END,
-			kata,
-			kata + PREFIX_END,
+			 )`;
+		const params = [hira, hira + PREFIX_END, kata, kata + PREFIX_END];
+		const rows = await this.query<KanjiRow>(
+			`${matched} ${KANJI_SELECT} WHERE character IN (SELECT character FROM matched) ORDER BY stroke_count, character LIMIT ?`,
+			...params,
 			limit,
 		);
-		return rows.map(toKanji);
+		return this.kanjiPage(rows, limit, `${matched} SELECT count(*) AS total FROM kanji WHERE character IN (SELECT character FROM matched)`, params);
 	}
 
 	async radicals(): Promise<Radical[]> {

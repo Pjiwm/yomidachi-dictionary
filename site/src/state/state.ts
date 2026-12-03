@@ -45,6 +45,8 @@ export interface AppState {
 	resultLimit: number;
 	searching: boolean;
 	kanjiExpanded: boolean;
+	/* How many kanji the expanded panel asks for; its "Show more" raises it. */
+	kanjiLimit: number;
 	detail: Detail | null;
 	detailLoading: boolean;
 	radicalPicker: RadicalPicker | null;
@@ -59,6 +61,7 @@ export const initialState: AppState = {
 	resultLimit: 25,
 	searching: false,
 	kanjiExpanded: false,
+	kanjiLimit: 100,
 	detail: null,
 	detailLoading: false,
 	radicalPicker: null,
