@@ -1,11 +1,14 @@
 import type { OfflineStatus } from "../offline/dictionary.ts";
 import type { Route } from "./router.ts";
-import type { DictEntry, KanjiEntry, Radical, SearchResults } from "../types.ts";
+import type { DictEntry, ExampleSentence, KanjiEntry, Radical, SearchResults } from "../types.ts";
 
 export interface WordDetail {
 	kind: "word";
 	senses: DictEntry[];
 	kanji: KanjiEntry[];
+	examplesOpen: boolean;
+	/* Null until the section is first opened; fetched once and kept while the word stays up. */
+	examples: ExampleSentence[] | null;
 }
 
 export interface KanjiDetail {

@@ -4,6 +4,7 @@ import { hasKana, hasKanji, isJapanese, kanjiIn, toHiragana, toKatakana } from "
 import { hasWildcard } from "../search/query.ts";
 import type {
 	DictEntry,
+	ExampleSentence,
 	KanjiEntry,
 	KanjiPage,
 	Radical,
@@ -20,9 +21,9 @@ export const KANJI_STRIP = 12;
 export const KANJI_PAGE = 100;
 const RADICAL_MATCH_LIMIT = 80;
 
-const ENTRY_SELECT = `
+const entrySelect = (hasExamples: string) => `
 	SELECT s.id, s.sequence, s.term, s.reading, s.pos, s.frequency, s.translation,
-	       w.jlpt_level, s.pitch_accent
+	       w.jlpt_level, s.pitch_accent, ${hasExamples} AS has_examples
 	FROM senses s LEFT JOIN words w ON w.sequence = s.sequence`;
 
 /* Jiten rank first (unranked last), then JMdict's own frequency score. */
@@ -70,6 +71,7 @@ interface EntryRow {
 	translation: string | null;
 	jlpt_level: number | null;
 	pitch_accent: string | null;
+	has_examples: number | null;
 }
 
 interface SummaryRow {
@@ -108,6 +110,7 @@ function toEntry(row: EntryRow): DictEntry {
 		jlptLevel: row.jlpt_level,
 		pitchAccent: row.pitch_accent,
 		references: [],
+		hasExamples: row.has_examples === 1,
 	};
 }
 
@@ -147,6 +150,9 @@ export class DictRepository {
 	/* Loaded once when the picker opens: about 250 KB read in one sweep beats
 	   a round trip per kanji on every radical toggle. */
 	private kanjiRadicals: Promise<{ character: string; strokes: number; radicals: Set<string> }[]> | null = null;
+
+	/* A dictionary stored for offline use can be older than this code and lack the example data. */
+	private exampleData: Promise<boolean> | null = null;
 
 	constructor(private readonly db: DbWorker) {}
 
@@ -386,11 +392,23 @@ export class DictRepository {
 		return { kanji, total: kanji.length };
 	}
 
+	private async entrySelect(): Promise<string> {
+		this.exampleData ??= this.query("SELECT 1 FROM sqlite_master WHERE name = 'word_examples'").then(
+			(rows) => rows.length > 0,
+			() => false,
+		);
+		return entrySelect((await this.exampleData) ? "w.has_examples" : "0");
+	}
+
+	async examplesForWord(sequence: number): Promise<ExampleSentence[]> {
+		return this.query<ExampleSentence>("SELECT jp, en FROM word_examples WHERE sequence = ?1 ORDER BY position", sequence);
+	}
+
 	/* Every sense of a word, with its translation rebuilt from the glosses
 	   table so cross-references become links instead of "see: ..." text. */
 	async wordDetails(sequence: number): Promise<DictEntry[]> {
 		const rows = await this.query<EntryRow>(
-			`${ENTRY_SELECT} WHERE s.sequence = ?1 ORDER BY s.frequency DESC, s.id`,
+			`${await this.entrySelect()} WHERE s.sequence = ?1 ORDER BY s.frequency DESC, s.id`,
 			sequence,
 		);
 		const entries = rows.map(toEntry);
@@ -487,7 +505,7 @@ export class DictRepository {
 	/* A cross-reference names a headword or a reading; pick the best-ranked match. */
 	async resolveReference(term: string): Promise<DictEntry | null> {
 		const rows = await this.query<EntryRow>(
-			`${ENTRY_SELECT} WHERE s.term = ?1 OR s.reading = ?1 ORDER BY ${RANK_ORDER} LIMIT 1`,
+			`${await this.entrySelect()} WHERE s.term = ?1 OR s.reading = ?1 ORDER BY ${RANK_ORDER} LIMIT 1`,
 			term,
 		);
 		return rows.length ? toEntry(rows[0]) : null;

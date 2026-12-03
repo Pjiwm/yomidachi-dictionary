@@ -57,6 +57,9 @@ jobs:
       - name: Build the dictionary
         run: python src/main.py --build Japanese_English
 
+      - name: Build the example sentences
+        run: python src/main.py --build examples
+
       - name: Prepare the site database
         run: python scripts/prepare_site_db.py
 

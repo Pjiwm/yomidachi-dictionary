@@ -54,6 +54,8 @@ export function renderSearchBar(state: AppState, actions: Actions | null, size: 
 	form.addEventListener("submit", (e) => {
 		e.preventDefault();
 		const query = input.value.trim();
+		// The picker was only there to build this query; left open it covers the results.
+		actions?.closeRadicalPicker();
 		navigate(query ? { kind: "search", query } : { kind: "home" });
 	});
 	syncClear();
