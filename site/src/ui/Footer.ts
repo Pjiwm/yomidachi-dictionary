@@ -17,11 +17,10 @@ function link(text: string, href: string): HTMLElement {
 }
 
 export function renderFooter(_state: AppState, _actions: Actions | null): HTMLElement {
-	const install = installButton("icon-button hidden sm:inline-flex shrink-0");
-	return el("footer", { class: "border-t border-border-subtle px-4 py-6 text-muted text-xs leading-relaxed flex items-start gap-4" }, [
-		// Balances the button on the right so the credits stay centred.
-		install ? el("div", { class: "hidden sm:block w-11 shrink-0" }) : null,
-		el("div", { class: "max-w-2xl mx-auto space-y-2" }, [
+	// Three columns from sm up, so the credits stay centred whatever the button's width.
+	return el("footer", { class: "border-t border-border-subtle px-4 py-6 text-muted text-xs leading-relaxed grid sm:grid-cols-[1fr_minmax(0,42rem)_1fr] items-center gap-4" }, [
+		el("div", { class: "hidden sm:block" }),
+		el("div", { class: "space-y-2" }, [
 			el("p", {}, [
 				"Dictionary data: ",
 				...SOURCES.flatMap(([name, href, credit], i) => [
@@ -36,15 +35,15 @@ export function renderFooter(_state: AppState, _actions: Actions | null): HTMLEl
 				", MIT licensed. The Yomidachi name is not covered by that license.",
 			]),
 		]),
-		install,
+		installButton("always", "hidden sm:inline-flex justify-self-end"),
 	]);
 }
 
 /* The search and entry pages fill the viewport, so their credits get one line
    and only on screens with room to spare; the full text lives on the home page. */
 export function renderCompactFooter(): HTMLElement {
-	return el("footer", { class: "hidden md:flex items-center gap-4 border-t border-border-subtle px-4 text-muted text-xs" }, [
-		el("p", { class: "flex-1 min-w-0 truncate py-2" }, [
+	return el("footer", { class: "hidden md:block border-t border-border-subtle px-4 text-muted text-xs" }, [
+		el("p", { class: "truncate py-2" }, [
 			"Dictionary data: ",
 			...SOURCES.flatMap(([name, href]) => [link(name, href), " · "]),
 			"Source on ",
@@ -52,6 +51,5 @@ export function renderCompactFooter(): HTMLElement {
 			" · ",
 			el("a", { href: "#/", class: "underline hover:text-accent" }, ["Licenses"]),
 		]),
-		installButton("inline-flex items-center justify-center w-8 h-8 shrink-0 hover:text-accent transition-colors"),
 	]);
 }

@@ -1,4 +1,4 @@
-import { button } from "./dom.ts";
+import { button, el } from "./dom.ts";
 import { icon } from "./icons.ts";
 
 /* Chromium fires beforeinstallprompt once the site qualifies as an app. The
@@ -38,10 +38,24 @@ export function watchInstallability(listener: () => void): void {
 	});
 }
 
+/* Where the words "Install app" show next to the icon. */
+type InstallLabel = "always" | "from-sm" | "never";
+
+const LABEL_CLASSES: Record<InstallLabel, string | null> = { always: "", "from-sm": "hidden sm:inline", never: null };
+
 /* Null where the browser offers no prompt, so callers place it without checking. */
-export function installButton(classes: string): HTMLButtonElement | null {
+export function installButton(label: InstallLabel, placement: string): HTMLButtonElement | null {
 	if (!canInstall()) return null;
-	return button({ class: classes, "aria-label": "Install Yomidachi as an app", title: "Install app" }, [icon("download", 18)], () => {
-		void promptInstall();
-	});
+	const glyph = icon("download", 18);
+	glyph.setAttribute("stroke-width", "2");
+	const labelClasses = LABEL_CLASSES[label];
+	return button(
+		{
+			class: `items-center justify-center gap-2 min-w-11 h-11 sm:min-w-9 sm:h-9 px-3 rounded-md border border-border-default text-secondary text-sm font-medium hover:border-accent hover:text-accent transition-colors shrink-0 ${placement}`,
+			"aria-label": "Install Yomidachi as an app",
+			title: "Install app",
+		},
+		[glyph, labelClasses === null ? null : el("span", { class: labelClasses }, ["Install app"])].filter((n): n is SVGSVGElement | HTMLSpanElement => n !== null),
+		() => void promptInstall(),
+	);
 }

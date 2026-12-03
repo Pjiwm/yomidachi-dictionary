@@ -67,7 +67,7 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 			state.error ? errorBanner(state.error) : null,
 			// Phones get the install button here; wider screens find it in the footer.
 			el("header", { class: "px-4 py-2 flex" }, [
-				installButton("icon-button sm:hidden"),
+				installButton("never", "inline-flex sm:hidden"),
 				el("div", { class: "ml-auto" }, [themeButton()]),
 			]),
 			el("main", { id: "main", class: "flex-1 flex flex-col items-center px-4 pt-[5vh] pb-12 gap-6" }, [
@@ -92,7 +92,7 @@ export function renderLayout(state: AppState, actions: Actions | null): HTMLElem
 		// Phones: wordmark and theme on one row, the search bar full width below. Wider: one row.
 		el("header", { class: "border-b border-border-subtle px-3 sm:px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2" }, [
 			wordmark("small"),
-			el("div", { class: "ml-auto sm:order-3" }, [themeButton()]),
+			el("div", { class: "ml-auto sm:order-3 flex items-center gap-1" }, [installButton("from-sm", "inline-flex"), themeButton()]),
 			el("div", { class: "relative basis-full sm:basis-auto sm:flex-1 sm:max-w-3xl sm:order-2" }, [searchBar, renderRadicalPicker(state, actions)]),
 		]),
 		resultsAnnouncer(state),
