@@ -17,7 +17,7 @@ export function renderKanjiDetail(k: KanjiEntry): HTMLElement {
 	};
 	return el("article", { class: "p-6" }, [
 		el("div", { class: "flex justify-between items-start gap-4 mb-2" }, [
-			el("div", { class: "flex items-center gap-3" }, [
+			el("div", { class: "min-w-0 flex-1 flex items-center gap-3" }, [
 				ja("h1", { class: "text-7xl text-primary font-light leading-none outline-none", tabindex: "-1", "data-detail-heading": "" }, [k.character]),
 				copyButton(k.character),
 			]),

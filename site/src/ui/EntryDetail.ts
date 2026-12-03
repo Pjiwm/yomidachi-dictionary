@@ -90,7 +90,7 @@ function wordDetail(detail: WordDetail, query: string, actions: Actions | null):
 
 	return el("article", { class: "p-6" }, [
 		el("div", { class: "flex justify-between items-start gap-4" }, [
-			el("div", {}, [
+			el("div", { class: "min-w-0 flex-1" }, [
 				el("div", { class: "flex items-center gap-2" }, [
 					ja("h1", { class: "text-4xl text-primary font-semibold outline-none", tabindex: "-1", "data-detail-heading": "" }, [primary.term]),
 					copyButton(primary.term),
