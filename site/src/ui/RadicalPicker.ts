@@ -55,14 +55,16 @@ function kanjiPanel(picker: RadicalPicker, actions: Actions, isTouch: boolean): 
 				? `${picker.total} kanji, showing the first ${picker.kanji.length}.`
 				: `${picker.total} kanji.`;
 	const share = picker.kanjiFocus ? "basis-3/4" : "basis-1/3";
-	return el("div", { class: `overflow-y-auto overscroll-contain min-h-0 ${share} md:basis-auto md:w-1/2 md:max-h-[55vh]`, "data-scroll": "radical-matches" }, [
-		el("div", { class: "flex items-center justify-between gap-2 mb-2 py-1.5 sticky top-0 bg-surface-elevated" }, [
+	// The summary row sits outside the scroller: as a sticky child it left a
+	// sub-pixel seam on phones where scrolled kanji showed above it.
+	return el("div", { class: `flex flex-col min-h-0 ${share} md:basis-auto md:w-1/2 md:max-h-[55vh]` }, [
+		el("div", { class: "flex items-center justify-between gap-2 pb-2 shrink-0" }, [
 			el("span", { class: "text-muted text-[11px]", role: "status", "aria-live": "polite" }, [summary]),
 			picker.selected.length
 				? button({ class: "px-3 py-1.5 rounded-md border border-border-default text-secondary text-xs font-medium hover:bg-surface-sunken hover:text-accent shrink-0" }, ["Clear"], () => void actions.clearRadicals())
 				: null,
 		]),
-		el("div", { class: "flex flex-wrap gap-1.5", role: "group", "aria-label": "Matching kanji" }, picker.kanji.map((k) => {
+		el("div", { class: "flex flex-wrap content-start gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-contain", role: "group", "aria-label": "Matching kanji", "data-scroll": "radical-matches" }, picker.kanji.map((k) => {
 			const tile = button(
 				{ class: `${TILE} text-primary hover:bg-accent hover:text-white`, title: k.meanings, "aria-label": `Add ${k.character}, ${k.meanings}` },
 				[k.character],
